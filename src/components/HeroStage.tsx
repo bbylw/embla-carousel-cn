@@ -241,7 +241,7 @@ export function HeroStage() {
         <div className="hero__eyebrow-row">
           <span className="eyebrow-pill">
             <i className="pulse-dot" aria-hidden="true" />
-            EMBLA CAROUSEL · 中文交互指南
+            EMBLA CAROUSEL
           </span>
           <div className="hero__badges">
             <span className="badge-mono">稳定版 8.6.0</span>

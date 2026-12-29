@@ -2,7 +2,7 @@
   "name": "embla-carousel-cn",
   "version": "0.1.0",
   "private": true,
-  "description": "Embla Carousel 中文站 — 流畅惯性与精准触控的交互式指南",
+  "description": "Embla Carousel — 流畅惯性与精准触控的交互式指南",
   "type": "module",
   "scripts": {
     "dev": "vp dev",

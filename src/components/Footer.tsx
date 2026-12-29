@@ -64,7 +64,7 @@ export function Footer() {
             GitHub
           </a>
           <a href="https://www.embla-carousel.com" target="_blank" rel="noopener noreferrer">
-            官方英文文档
+            官方文档
           </a>
           <a
             href="https://www.npmjs.com/package/embla-carousel"
