@@ -21,7 +21,7 @@
   --bg-soft: #0d1018;
   --surface: #111522;
   --surface-2: #171d2e;
-  --surface-glass: rgba(13, 16, 24, 0.78);
+  --surface-glass: rgba(8, 10, 16, 0.94);
   --text: #f2f4fa;
   --text-2: #c9cfdd;
   --muted: #9ea7bc;
@@ -47,7 +47,7 @@
   --bg-soft: #eef1f8;
   --surface: #ffffff;
   --surface-2: #edf1f9;
-  --surface-glass: rgba(247, 248, 251, 0.84);
+  --surface-glass: rgba(247, 248, 251, 0.95);
   --text: #151a28;
   --text-2: #323c52;
   --muted: #535d74;
@@ -191,7 +191,8 @@ pre {
 .masthead.is-scrolled {
   background: var(--surface-glass);
   backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  backdrop-filter: blur(20px) saturate(1.25);
   border-bottom-color: var(--line);
 }
 

@@ -118,6 +118,9 @@ interface CodeBlockProps {
 
 export function CodeBlock({ code, label, maxHeight, compact = false }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [wrap, setWrap] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth <= 640 : false,
+  );
 
   async function handleCopy() {
     await copyText(code);
@@ -130,17 +133,34 @@ export function CodeBlock({ code, label, maxHeight, compact = false }: CodeBlock
       {(label !== undefined || code) && (
         <div className="code-block__bar">
           <span className="code-block__label">{label ?? "CODE"}</span>
-          <button
-            type="button"
-            className={`code-copy ${copied ? "is-copied" : ""}`}
-            onClick={handleCopy}
-            aria-label={copied ? "已复制代码" : "复制代码"}
-          >
-            {copied ? "已复制" : "复制"}
-          </button>
+          <div className="code-block__tools">
+            <button
+              type="button"
+              className={`code-wrap-btn ${wrap ? "is-on" : ""}`}
+              onClick={() => setWrap((v) => !v)}
+              aria-pressed={wrap}
+              title={wrap ? "关闭自动折行" : "开启自动折行"}
+            >
+              折行
+            </button>
+            <button
+              type="button"
+              className={`code-copy ${copied ? "is-copied" : ""}`}
+              onClick={handleCopy}
+              aria-label={copied ? "已复制代码" : "复制代码"}
+            >
+              {copied ? "已复制" : "复制"}
+            </button>
+          </div>
         </div>
       )}
-      <pre style={maxHeight ? { maxHeight } : undefined}>
+      <pre
+        style={{
+          ...(maxHeight ? { maxHeight } : {}),
+          whiteSpace: wrap ? "pre-wrap" : "pre",
+          overflowWrap: wrap ? "anywhere" : "normal",
+        }}
+      >
         <code>{highlightCode(code)}</code>
       </pre>
     </div>

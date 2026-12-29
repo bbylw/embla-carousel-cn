@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
 
 const NAV_ITEMS = [
@@ -18,10 +18,16 @@ export function Header({ theme, onToggleTheme }: HeaderProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const progressRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
+      if (progressRef.current) {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        progressRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
       const y = window.scrollY + 140;
       let current: string | null = null;
       for (const item of NAV_ITEMS) {
@@ -134,6 +140,8 @@ export function Header({ theme, onToggleTheme }: HeaderProps) {
           </button>
         </div>
       </div>
+
+      <div className="masthead__progress" ref={progressRef} aria-hidden="true" />
 
       {menuOpen && (
         <div className="mobile-nav" id="mobile-nav">

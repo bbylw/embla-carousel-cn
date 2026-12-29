@@ -37,6 +37,7 @@ export function HeroStage() {
   const velValRef = useRef<HTMLSpanElement | null>(null);
   const barFillRef = useRef<HTMLDivElement | null>(null);
   const waveRef = useRef<SVGPolylineElement | null>(null);
+  const waveFillRef = useRef<SVGPolygonElement | null>(null);
   const statusRef = useRef<HTMLSpanElement | null>(null);
   const statusDotRef = useRef<HTMLSpanElement | null>(null);
 
@@ -124,7 +125,10 @@ export function HeroStage() {
     let prevProgress = emblaApi.scrollProgress();
     let prevT = performance.now();
     let smoothVel = 0;
-    const samples = Array.from({ length: 140 }, () => 0);
+    const samples = Array.from({ length: 140 }, (_, i) => {
+      const t = i * 0.055;
+      return Math.sin(t * 2.4) * Math.exp(-t * 0.16) * 480 * (i < 4 ? i / 4 : 1);
+    });
     let isDragging = false;
 
     const setStatus = (label: string, mode: string) => {
@@ -174,14 +178,15 @@ export function HeroStage() {
       if (waveRef.current) {
         const maxV = 900;
         const step = 520 / (samples.length - 1);
-        const pts = samples
-          .map((v, i) => {
-            const x = (i * step).toFixed(1);
-            const y = Math.max(6, Math.min(46, 26 - (v / maxV) * 22));
-            return `${x},${y.toFixed(1)}`;
-          })
-          .join(" ");
-        waveRef.current.setAttribute("points", pts);
+        const coords = samples.map((v, i) => {
+          const x = (i * step).toFixed(1);
+          const y = Math.max(5, Math.min(47, 26 - (v / maxV) * 21));
+          return `${x},${y.toFixed(1)}`;
+        });
+        waveRef.current.setAttribute("points", coords.join(" "));
+        if (waveFillRef.current) {
+          waveFillRef.current.setAttribute("points", `0,52 ${coords.join(" ")} 520,52`);
+        }
       }
       raf = requestAnimationFrame(tick);
     };
@@ -279,6 +284,15 @@ export function HeroStage() {
                 {copied ? "已复制" : "复制"}
               </button>
             </div>
+
+            <div className="hero-quick-links">
+              <a href="#lab" className="hero-quick-link">
+                进入参数实验室
+              </a>
+              <a href="#motion" className="hero-quick-link">
+                直接体验动效编舞
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -372,10 +386,41 @@ export function HeroStage() {
                   <b ref={statusRef}>SETTLED</b>
                 </span>
               </div>
-              <svg viewBox="0 0 520 52" preserveAspectRatio="none">
-                <line x1="0" y1="26" x2="520" y2="26" className="osc-baseline" />
-                <polyline ref={waveRef} className="osc-wave" fill="none" points="" />
-              </svg>
+              <div className="hero-oscilloscope__plot">
+                <span className="osc-tick osc-tick--top" aria-hidden="true">
+                  +v
+                </span>
+                <span className="osc-tick osc-tick--bottom" aria-hidden="true">
+                  -v
+                </span>
+                <svg viewBox="0 0 520 52" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="osc-stroke-grad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stopColor="#8ab4f8" stopOpacity="0.35" />
+                      <stop offset="0.5" stopColor="#8ab4f8" />
+                      <stop offset="1" stopColor="#c1a8e2" />
+                    </linearGradient>
+                    <linearGradient id="osc-area-grad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor="#8ab4f8" stopOpacity="0.28" />
+                      <stop offset="1" stopColor="#c1a8e2" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="0" y1="26" x2="520" y2="26" className="osc-baseline" />
+                  <polygon
+                    ref={waveFillRef}
+                    className="osc-area"
+                    fill="url(#osc-area-grad)"
+                    points=""
+                  />
+                  <polyline
+                    ref={waveRef}
+                    className="osc-wave"
+                    stroke="url(#osc-stroke-grad)"
+                    fill="none"
+                    points=""
+                  />
+                </svg>
+              </div>
             </div>
 
             <div className="hero-telemetry" aria-label="实时轮播状态读数">

@@ -422,6 +422,7 @@ export interface PluginItem {
   tagline: string;
   desc: string;
   meta: string;
+  params: string[];
   accent: string;
   code: string;
 }
@@ -429,6 +430,7 @@ export interface PluginItem {
 export const pluginItems: PluginItem[] = [
   {
     id: "autoplay",
+    params: ["delay", "stopOnMouseEnter", "stopOnInteraction", "playOnInit", "jump"],
     name: "Autoplay",
     pkg: "embla-carousel-autoplay",
     tagline: "自动轮播播放机",
@@ -442,6 +444,7 @@ EmblaCarousel(viewportNode, { loop: true }, [autoplay])`,
   },
   {
     id: "fade",
+    params: ["opacity 叠化驱动", "零额外配置参数", "兼容 loop 与拖拽"],
     name: "Fade",
     pkg: "embla-carousel-fade",
     tagline: "柔和交叉淡化",
@@ -458,6 +461,7 @@ EmblaCarousel(
   },
   {
     id: "autoScroll",
+    params: ["speed", "direction", "startDelay", "stopOnMouseEnter", "stopOnInteraction"],
     name: "AutoScroll",
     pkg: "embla-carousel-auto-scroll",
     tagline: "匀速无尽跑马灯",
@@ -474,6 +478,7 @@ EmblaCarousel(
   },
   {
     id: "wheelGestures",
+    params: ["wheelDraggingClass", "forceWheelAxis", "target"],
     name: "WheelGestures",
     pkg: "embla-carousel-wheel-gestures",
     tagline: "触控板与滚轮手势",
@@ -490,6 +495,7 @@ EmblaCarousel(
   },
   {
     id: "autoHeight",
+    params: ["零额外配置参数", "推荐配合 align: start", "按当前幻灯片伸缩"],
     name: "AutoHeight",
     pkg: "embla-carousel-auto-height",
     tagline: "高度自适应容器",
@@ -506,6 +512,7 @@ EmblaCarousel(
   },
   {
     id: "classNames",
+    params: ["snapped", "inView", "dragging", "draggable"],
     name: "ClassNames",
     pkg: "embla-carousel-class-names",
     tagline: "状态类名注入器",

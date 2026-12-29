@@ -51,6 +51,13 @@ export function PluginGallery() {
                   <span className="plugin-row__cn">{p.tagline}</span>
                 </h3>
                 <p className="plugin-row__desc">{p.desc}</p>
+                <div className="plugin-params" aria-label="核心配置参数">
+                  {p.params.map((param) => (
+                    <span key={param} className="mono param-chip">
+                      {param}
+                    </span>
+                  ))}
+                </div>
                 <div className="pkg-inline">
                   <code>{p.pkg}</code>
                   <CopyPkg pkg={p.pkg} />

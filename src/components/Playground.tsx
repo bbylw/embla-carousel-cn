@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
+import ClassNames from "embla-carousel-class-names";
 import type { EmblaOptionsType } from "embla-carousel";
 import { CodeBlock } from "./CodeBlock";
 import { useDotButton, usePrevNextButtons } from "../lib/carouselHooks";
@@ -137,62 +138,35 @@ export function Playground() {
     [config],
   );
 
-  const [emblaRef, emblaApi] = useEmblaCarousel(options, []);
+  const plugins = useMemo(() => [ClassNames()], []);
+  const [emblaRef, emblaApi] = useEmblaCarousel(options, plugins);
   const { prevBtnDisabled, nextBtnDisabled, onPrevButtonClick, onNextButtonClick } =
     usePrevNextButtons(emblaApi);
   const { selectedIndex, scrollSnaps, onDotButtonClick } = useDotButton(emblaApi);
 
   const logId = useRef(0);
+  const logsRef = useRef<LogItem[]>([]);
   const logPausedRef = useRef(false);
   const flushTimer = useRef<number | null>(null);
-  const pendingLogs = useRef<LogItem[]>([]);
 
-  const flushLogs = useCallback(() => {
-    flushTimer.current = null;
-    if (pendingLogs.current.length === 0) return;
-    const batch = pendingLogs.current.splice(0);
-    setLogs((prev) => [...batch.reverse(), ...prev].slice(0, 24));
+  const pushLog = useCallback((type: string, detail: string) => {
+    if (logPausedRef.current) return;
+    const now = new Date();
+    const time = `${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}.${String(now.getMilliseconds()).padStart(3, "0").slice(0, 2)}`;
+    const list = logsRef.current;
+    if (type === "scroll" && list.length > 0 && list[0].type === "scroll") {
+      list[0] = { ...list[0], count: list[0].count + 1, detail, time };
+    } else {
+      list.unshift({ id: ++logId.current, type, time, detail, count: 1 });
+      if (list.length > 24) list.length = 24;
+    }
+    if (!flushTimer.current) {
+      flushTimer.current = window.setTimeout(() => {
+        flushTimer.current = null;
+        setLogs([...logsRef.current]);
+      }, 100);
+    }
   }, []);
-
-  const pushLog = useCallback(
-    (type: string, detail: string) => {
-      if (logPausedRef.current) return;
-      const now = new Date();
-      const time = `${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}.${String(now.getMilliseconds()).padStart(3, "0").slice(0, 2)}`;
-
-      if (type === "scroll") {
-        // merge high-frequency scroll bursts into the newest pending or visible entry
-        const pendLast = pendingLogs.current[pendingLogs.current.length - 1];
-        if (pendLast && pendLast.type === "scroll") {
-          pendLast.count += 1;
-          pendLast.detail = detail;
-          pendLast.time = time;
-        } else if (
-          logs.length > 0 &&
-          logs[0].type === "scroll" &&
-          logs[0].time === time.slice(0, 4)
-        ) {
-          // fallback simple counter entry
-          pendingLogs.current.push({
-            id: ++logId.current,
-            type,
-            time,
-            detail: `${detail}`,
-            count: 1,
-          });
-        } else {
-          pendingLogs.current.push({ id: ++logId.current, type, time, detail, count: 1 });
-        }
-      } else {
-        pendingLogs.current.push({ id: ++logId.current, type, time, detail, count: 1 });
-      }
-
-      if (!flushTimer.current) {
-        flushTimer.current = window.setTimeout(flushLogs, 140);
-      }
-    },
-    [flushLogs, logs],
-  );
 
   useEffect(() => {
     logPausedRef.current = logPaused;
@@ -268,24 +242,24 @@ export function Playground() {
         </div>
 
         <div className="lab-layout">
-          <div className="lab-preview-col">
-            <div className={`lab-frame ${config.axis === "y" ? "is-vertical" : ""}`}>
-              <div className="lab-frame__topbar">
-                <div className="lab-frame__traffic" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <span className="mono">
-                  embla-preview.ts · {config.axis === "x" ? "水平轴 X" : "垂直轴 Y"}
-                </span>
-                <div className="lab-frame__status">
-                  <span>
-                    SNAP <b>{selectedIndex + 1}</b>/{scrollSnaps.length}
-                  </span>
-                </div>
+          <div className={`lab-frame ${config.axis === "y" ? "is-vertical" : ""}`}>
+            <div className="lab-frame__topbar">
+              <div className="lab-frame__traffic" aria-hidden="true">
+                <i />
+                <i />
+                <i />
               </div>
+              <span className="mono">
+                embla-preview.ts · {config.axis === "x" ? "水平轴 X" : "垂直轴 Y"}
+              </span>
+              <div className="lab-frame__status">
+                <span>
+                  SNAP <b>{selectedIndex + 1}</b>/{scrollSnaps.length}
+                </span>
+              </div>
+            </div>
 
+            <div className="lab-viewport-shell">
               <div
                 className={`lab-viewport embla ${config.axis === "y" ? "lab-viewport--y" : ""}`}
                 ref={emblaRef}
@@ -308,9 +282,12 @@ export function Playground() {
                         <div className="lab-card">
                           <div className="lab-card__top">
                             <span className="mono">{hue.label}</span>
-                            <span className="lab-card__index mono">
-                              #{String(i).padStart(2, "0")}
-                            </span>
+                            <div className="lab-card__badges">
+                              <span className="lab-card__sel mono">选中</span>
+                              <span className="lab-card__index mono">
+                                #{String(i + 1).padStart(2, "0")}
+                              </span>
+                            </div>
                           </div>
                           <div className="lab-card__num">{String(i + 1).padStart(2, "0")}</div>
                           <div className="lab-card__foot">
@@ -322,60 +299,38 @@ export function Playground() {
                     );
                   })}
                 </div>
-              </div>
-
-              <div className="lab-frame__controls">
-                <div className="lab-frame__nav">
-                  <button type="button" disabled={prevBtnDisabled} onClick={onPrevButtonClick}>
-                    上一组
-                  </button>
-                  <button type="button" disabled={nextBtnDisabled} onClick={onNextButtonClick}>
-                    下一组
-                  </button>
+                <div
+                  className={`align-guide align-guide--${config.axis} align-guide--${config.align}`}
+                  aria-hidden="true"
+                >
+                  <span className="align-guide__tag mono">align: {config.align}</span>
                 </div>
-                <div className="mini-dots">
-                  {scrollSnaps.slice(0, 14).map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className={i === selectedIndex ? "is-on" : ""}
-                      onClick={() => onDotButtonClick(i)}
-                      aria-label={`滚动到吸附点 ${i + 1}`}
-                    />
-                  ))}
-                </div>
-                <span className="mono lab-frame__hint">可直接在画面上拖拽</span>
               </div>
             </div>
 
-            <div className="code-generator">
-              <div className="code-generator__head">
-                <span className="mono">生成配置代码</span>
-                <div className="seg-pills seg-pills--sm">
-                  <button
-                    type="button"
-                    className={codeLang === "js" ? "is-on" : ""}
-                    onClick={() => setCodeLang("js")}
-                  >
-                    Vanilla JS
-                  </button>
-                  <button
-                    type="button"
-                    className={codeLang === "react" ? "is-on" : ""}
-                    onClick={() => setCodeLang("react")}
-                  >
-                    React
-                  </button>
-                </div>
+            <div className="lab-frame__controls">
+              <div className="lab-frame__nav">
+                <button type="button" disabled={prevBtnDisabled} onClick={onPrevButtonClick}>
+                  上一组
+                </button>
+                <button type="button" disabled={nextBtnDisabled} onClick={onNextButtonClick}>
+                  下一组
+                </button>
               </div>
-              <CodeBlock
-                code={code}
-                label={codeLang === "js" ? "main.js" : "Gallery.jsx"}
-                compact
-              />
+              <div className="mini-dots">
+                {scrollSnaps.slice(0, 14).map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={i === selectedIndex ? "is-on" : ""}
+                    onClick={() => onDotButtonClick(i)}
+                    aria-label={`滚动到吸附点 ${i + 1}`}
+                  />
+                ))}
+              </div>
+              <span className="mono lab-frame__hint">可直接在画面上拖拽</span>
             </div>
           </div>
-
           <aside className="lab-panel" aria-label="参数控制台">
             <div className="lab-panel__block">
               <div className="lab-panel__label mono">QUICK PRESETS</div>
@@ -542,6 +497,28 @@ export function Playground() {
               </button>
             </div>
           </aside>
+          <div className="code-generator">
+            <div className="code-generator__head">
+              <span className="mono">生成配置代码</span>
+              <div className="seg-pills seg-pills--sm">
+                <button
+                  type="button"
+                  className={codeLang === "js" ? "is-on" : ""}
+                  onClick={() => setCodeLang("js")}
+                >
+                  Vanilla JS
+                </button>
+                <button
+                  type="button"
+                  className={codeLang === "react" ? "is-on" : ""}
+                  onClick={() => setCodeLang("react")}
+                >
+                  React
+                </button>
+              </div>
+            </div>
+            <CodeBlock code={code} label={codeLang === "js" ? "main.js" : "Gallery.jsx"} compact />
+          </div>
         </div>
 
         <div className="event-monitor">
@@ -559,7 +536,13 @@ export function Playground() {
               >
                 {logPaused ? "继续监听" : "暂停监听"}
               </button>
-              <button type="button" onClick={() => setLogs([])}>
+              <button
+                type="button"
+                onClick={() => {
+                  logsRef.current = [];
+                  setLogs([]);
+                }}
+              >
                 清空
               </button>
             </div>

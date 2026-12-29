@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { eventsData, methodsData, migrationRows, optionsData } from "../data/apiData";
 import { CodeBlock } from "./CodeBlock";
 
@@ -8,6 +8,26 @@ export function ApiExplorer() {
   const [tab, setTab] = useState<ApiTab>("options");
   const [query, setQuery] = useState("");
   const [selectedName, setSelectedName] = useState<string>(optionsData[0].name);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inField =
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if (
+        ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") ||
+        (e.key === "/" && !inField)
+      ) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const source = tab === "options" ? optionsData : tab === "events" ? eventsData : methodsData;
 
@@ -101,6 +121,7 @@ export function ApiExplorer() {
                 <path d="m20 20-3.5-3.5" />
               </svg>
               <input
+                ref={searchRef}
                 type="search"
                 placeholder="搜索名称、类型或中文说明…"
                 value={query}
@@ -117,31 +138,41 @@ export function ApiExplorer() {
                   ×
                 </button>
               )}
+              {!query && (
+                <kbd className="api-kbd mono" aria-hidden="true">
+                  Ctrl K
+                </kbd>
+              )}
             </div>
           </div>
 
           <div className="api-browser">
-            <div className="api-list" role="listbox" aria-label="API 条目列表">
-              {filtered.length === 0 ? (
-                <p className="api-no-result">没有匹配「{query}」的条目</p>
-              ) : (
-                filtered.map((item, idx) => (
-                  <button
-                    key={item.name}
-                    type="button"
-                    role="option"
-                    aria-selected={current?.name === item.name}
-                    className={`api-item ${current?.name === item.name ? "is-active" : ""}`}
-                    onClick={() => setSelectedName(item.name)}
-                  >
-                    <span className="api-item__idx mono">{String(idx + 1).padStart(2, "0")}</span>
-                    <span className="api-item__body">
-                      <strong className="mono">{item.name}</strong>
-                      <small>{item.summary}</small>
-                    </span>
-                  </button>
-                ))
-              )}
+            <div className="api-list-col">
+              <div className="api-list-meta mono">
+                显示 {filtered.length} / {source.length} 项{query ? ` · 匹配「${query}」` : ""}
+              </div>
+              <div className="api-list" role="listbox" aria-label="API 条目列表">
+                {filtered.length === 0 ? (
+                  <p className="api-no-result">没有匹配「{query}」的条目</p>
+                ) : (
+                  filtered.map((item, idx) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      role="option"
+                      aria-selected={current?.name === item.name}
+                      className={`api-item ${current?.name === item.name ? "is-active" : ""}`}
+                      onClick={() => setSelectedName(item.name)}
+                    >
+                      <span className="api-item__idx mono">{String(idx + 1).padStart(2, "0")}</span>
+                      <span className="api-item__body">
+                        <strong className="mono">{item.name}</strong>
+                        <small>{item.summary}</small>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
 
             <div className="api-detail">
